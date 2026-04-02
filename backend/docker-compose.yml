@@ -25,12 +25,11 @@ services:
       context: .
       dockerfile: Dockerfile.local
     ports:
-      - "9090:9090"
+      - "9091:9091"
     environment:
       AWS_ACCESS_KEY_ID: local
       AWS_SECRET_ACCESS_KEY: local
       AWS_REGION: us-east-1
-      # AWS SDK v2 / shared config: override service endpoints for local DynamoDB
-      AWS_ENDPOINT_URL: http://re_partners-dynamodb-local:8000
+      DYNAMO_ENDPOINT: http://re_partners-dynamodb-local:8000
     depends_on:
       - re_partners-dynamodb-local
