@@ -1,6 +1,7 @@
-package main
+package local
 
 import (
+	"backend/src/database"
 	"context"
 	"errors"
 	"fmt"
@@ -14,13 +15,7 @@ import (
 	"github.com/guregu/dynamo/v2"
 )
 
-// configTableSchema is only for CreateTable DDL; attribute names must match items you store.
-type configTableSchema struct {
-	PK         string    `dynamo:"pk,hash"`
-	ItemValues []float64 `dynamo:"itemValues"`
-}
-
-func LocalSetupDynamo(ctx context.Context, cfg aws.Config) (*dynamo.DB, error) {
+func SetupDynamo(ctx context.Context, cfg aws.Config) (*dynamo.DB, error) {
 	endpoint := os.Getenv("DYNAMO_ENDPOINT")
 	if endpoint == "" {
 		endpoint = "http://localhost:8010"
@@ -35,9 +30,7 @@ func LocalSetupDynamo(ctx context.Context, cfg aws.Config) (*dynamo.DB, error) {
 
 	db := dynamo.NewFromIface(dbConfig)
 
-	defaultValues := configTableSchema{}
-
-	err := db.CreateTable("ConfigTable", defaultValues).OnDemand(true).Wait(ctx)
+	err := db.CreateTable("ConfigTable", database.ConfigTableSchema{}).OnDemand(true).Wait(ctx)
 	if err != nil {
 		//continue on this error as it table might still be there after restarting the container.
 		var riu *types.ResourceInUseException

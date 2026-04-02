@@ -1,13 +1,28 @@
 package handler
 
 import (
+	"backend/src/consts"
+	"backend/src/database"
 	"backend/src/shared"
+	"errors"
+
+	"github.com/guregu/dynamo/v2"
 )
 
-type GetPacksOutput struct{}
+type GetPacksOutput struct {
+	PackValues []int `json:"packValues"`
+}
 
 func GetPacks(reqCtx *shared.RequestContext) (*GetPacksOutput, error) {
-	//GetPacks from DB
+	var item database.ConfigTableSchema
+	err := reqCtx.AppContext.ConfigTable.Get("pk", database.PKPackValues).One(reqCtx.Context, &item)
 
-	return &GetPacksOutput{}, nil
+	if errors.Is(err, dynamo.ErrNotFound) {
+		return &GetPacksOutput{PackValues: consts.DefaultItemValues}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return &GetPacksOutput{PackValues: item.PackValue}, nil
 }

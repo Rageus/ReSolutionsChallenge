@@ -1,9 +1,11 @@
 package main
 
 import (
+	"backend/src/database"
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
+
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/guregu/dynamo/v2"
 
@@ -20,9 +22,12 @@ func init() {
 		panic(err.Error())
 	}
 
+	db := dynamo.New(cfg)
+
 	appCtx = &shared.AppContext{
-		Context:  ctx,
-		DataBase: dynamo.New(cfg),
+		Context:     ctx,
+		DataBase:    dynamo.New(cfg),
+		ConfigTable: db.Table(database.ConfigTable),
 	}
 }
 

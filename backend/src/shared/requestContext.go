@@ -27,3 +27,13 @@ func NewRequestContext(ctx context.Context, httpMethod, path string, body string
 		AppContext: appContext,
 	}
 }
+
+func NewMockRequestContext(appContext *AppContext) *RequestContext {
+	logger := slog.New(slog.NewJSONHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelInfo}))
+
+	return &RequestContext{
+		Context:    context.Background(),
+		Logger:     logger,
+		AppContext: appContext,
+	}
+}

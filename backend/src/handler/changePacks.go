@@ -1,14 +1,38 @@
 package handler
 
 import (
+	"backend/src/consts"
+	"backend/src/database"
 	"backend/src/shared"
+	"sort"
 )
 
-type ChangePacksInput struct{}
-type ChangePacksOutput struct{}
+type ChangePacksInput struct {
+	PackValues []int `json:"packValues"` //TODO disallow empty
+}
+type ChangePacksOutput struct {
+	PackValues []int `json:"packValues"`
+}
 
 func ChangePacks(reqCtx *shared.RequestContext, input *ChangePacksInput) (*ChangePacksOutput, error) {
-	//store values in DB
+	if len(input.PackValues) == 0 {
+		input.PackValues = consts.DefaultItemValues
+	}
 
-	return &ChangePacksOutput{}, nil
+	// Sort for nicer client side listing and DB inspection
+	out := make([]int, len(input.PackValues))
+	copy(out, input.PackValues)
+	sort.Ints(out)
+
+	item := database.ConfigTableSchema{
+		PK:        database.PKPackValues,
+		PackValue: out,
+	}
+
+	err := reqCtx.AppContext.ConfigTable.Put(item).Run(reqCtx.Context)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ChangePacksOutput{PackValues: out}, nil
 }

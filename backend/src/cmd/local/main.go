@@ -2,15 +2,13 @@ package main
 
 import (
 	"backend/src/handler"
+	"backend/src/local"
 	"backend/src/shared"
 	"context"
 	"fmt"
 	"io"
 	"log"
 	"net/http"
-
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
 )
 
 const maxBodyBytes = int64(6291556)
@@ -18,24 +16,13 @@ const maxBodyBytes = int64(6291556)
 var appCtx *shared.AppContext
 
 func init() {
-	ctx := context.Background()
-	cfg, err := config.LoadDefaultConfig(ctx, func(options *config.LoadOptions) error {
-		options.Credentials = credentials.NewStaticCredentialsProvider("x", "x", "")
-		return nil
-	})
+	appContext, err := local.NewAppContext()
+
 	if err != nil {
-		panic(err.Error())
+		log.Fatalf("initialization failed: %s", err.Error())
 	}
 
-	db, err := LocalSetupDynamo(ctx, cfg)
-	if err != nil {
-		panic(err.Error())
-	}
-
-	appCtx = &shared.AppContext{
-		Context:  ctx,
-		DataBase: db,
-	}
+	appCtx = appContext
 
 	fmt.Println("finished initializing")
 }
