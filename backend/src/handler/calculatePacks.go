@@ -45,34 +45,27 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 		}
 	}
 
-	//remaining is always < lowest pack value at this point
-	//can we "upgrade" a package?
-	lowest := packValuesDesc[len(packValuesDesc)-1]
-
-	//this only makes sense if the upgrade wouldn't add more packages than a lowest package
-	//251: 250 -> 500 y
-	//251: 250 -> 499 y
-	//251: 250 -> 501 n
-
-	upgradableAddPack := lowest
-	upgradableSubPack := 0
-	upgradableLowest := lowest
-
-	// len - 1 to prevent IndexOutOfRange
-	for i := 0; i < len(packValuesDesc)-1; i++ {
-		packSize := packValuesDesc[i]
-		nextLowerSize := packValuesDesc[i+1]
-
-		if packCounts[nextLowerSize] > 0 && packSize-nextLowerSize <= upgradableLowest {
-			upgradableAddPack = packSize
-			upgradableSubPack = nextLowerSize
-			upgradableLowest = packSize - nextLowerSize
-		}
-	}
-
-	// if value packValue[i]++ and packValue[i+1]--
-
 	if remaining > 0 {
+		//remaining is always < lowest pack value at this point
+		//can we "upgrade" a package?
+		lowest := packValuesDesc[len(packValuesDesc)-1]
+
+		upgradableAddPack := lowest
+		upgradableSubPack := 0
+		upgradableLowest := lowest
+
+		// len - 1 to prevent IndexOutOfRange
+		for i := 0; i < len(packValuesDesc)-1; i++ {
+			packSize := packValuesDesc[i]
+			nextLowerSize := packValuesDesc[i+1]
+
+			if packCounts[nextLowerSize] > 0 && packSize-nextLowerSize <= upgradableLowest {
+				upgradableAddPack = packSize
+				upgradableSubPack = nextLowerSize
+				upgradableLowest = packSize - nextLowerSize
+			}
+		}
+
 		//if anything still remaining, then give out lowest package
 		packCounts[upgradableAddPack]++
 

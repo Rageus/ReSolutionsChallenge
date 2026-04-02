@@ -72,9 +72,9 @@ func TestGetAndSet(t *testing.T) {
 }
 
 func TestCalculate(t *testing.T) {
-	appCtx, err := local.NewAppContext()
-	if err != nil {
-		log.Fatalf("test full system failed. Is the docker container running? %s", err.Error())
+	appCtx, appErr := local.NewAppContext()
+	if appErr != nil {
+		log.Fatalf("test full system failed. Is the docker container running? %s", appErr.Error())
 	}
 
 	defer func(appCtx *shared.AppContext) {
@@ -83,7 +83,7 @@ func TestCalculate(t *testing.T) {
 
 	reqCtx := shared.NewMockRequestContext(appCtx)
 
-	t.Run("1 with default", func(t *testing.T) {
+	t.Run("default with 1", func(t *testing.T) {
 		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 			ItemsOrdered: 1,
 		})
@@ -93,7 +93,7 @@ func TestCalculate(t *testing.T) {
 		assert.Equal(t, packs.Packs[500], 0)
 	})
 
-	t.Run("250 with default", func(t *testing.T) {
+	t.Run("default with 250", func(t *testing.T) {
 		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 			ItemsOrdered: 250,
 		})
@@ -103,7 +103,7 @@ func TestCalculate(t *testing.T) {
 		assert.NotEqual(t, packs.Packs[500], 1)
 	})
 
-	t.Run("251 with default", func(t *testing.T) {
+	t.Run("default with 251", func(t *testing.T) {
 		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 			ItemsOrdered: 251,
 		})
@@ -113,7 +113,7 @@ func TestCalculate(t *testing.T) {
 		assert.NotEqual(t, packs.Packs[250], 2)
 	})
 
-	t.Run("501 with default", func(t *testing.T) {
+	t.Run("default with 501", func(t *testing.T) {
 		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 			ItemsOrdered: 501,
 		})
@@ -125,7 +125,7 @@ func TestCalculate(t *testing.T) {
 		assert.NotEqual(t, packs.Packs[250], 3)
 	})
 
-	t.Run("12001 with default", func(t *testing.T) {
+	t.Run("default with 12001", func(t *testing.T) {
 		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 			ItemsOrdered: 12001,
 		})
@@ -135,6 +135,32 @@ func TestCalculate(t *testing.T) {
 		assert.Equal(t, packs.Packs[2000], 1)
 		assert.Equal(t, packs.Packs[250], 1)
 		assert.NotEqual(t, packs.Packs[5000], 3)
+	})
+
+	t.Run("100,200,202,300", func(t *testing.T) {
+		_, errChange := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
+			PackValues: []int{100, 200, 202, 300},
+		})
+		assert.NoError(t, errChange)
+
+		t.Run("with 501", func(t *testing.T) {
+			packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+				ItemsOrdered: 501,
+			})
+			assert.NoError(t, err)
+			assert.Len(t, packs.Packs, 2)
+			assert.Equal(t, packs.Packs[300], 1)
+			assert.Equal(t, packs.Packs[202], 1)
+		})
+		t.Run("with 302", func(t *testing.T) {
+			packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+				ItemsOrdered: 302,
+			})
+			assert.NoError(t, err)
+			assert.Len(t, packs.Packs, 1)
+			assert.Equal(t, packs.Packs[202], 1)
+			assert.Equal(t, packs.Packs[100], 1)
+		})
 	})
 
 }
