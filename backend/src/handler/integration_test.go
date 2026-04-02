@@ -56,6 +56,7 @@ func TestGetAndSet(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, newPacks.PackValues, consts.DefaultItemValues)
 	})
+
 	t.Run("sorting items", func(t *testing.T) {
 		newPacksValues := []int{999, 100, 987, 1}
 		changed, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
@@ -80,17 +81,62 @@ func TestCalculate(t *testing.T) {
 		_ = local.ClearAppContext(appCtx)
 	}(appCtx)
 
-	//reqCtx := shared.NewMockRequestContext(appCtx)
-	//TODO check docs
-	//change
-	//calculate
-	//calculate
-	//calculate
-	//calculate
-	//calculate
-	// result, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{1})
-	// assert.NoError(t, err)
-	// assert.EqualValues(t, result.Packs[250], 1)
+	reqCtx := shared.NewMockRequestContext(appCtx)
+
+	t.Run("1 with default", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 1,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 1)
+		assert.Equal(t, packs.Packs[250], 1)
+		assert.Equal(t, packs.Packs[500], 0)
+	})
+
+	t.Run("250 with default", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 250,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 1)
+		assert.Equal(t, packs.Packs[250], 1)
+		assert.NotEqual(t, packs.Packs[500], 1)
+	})
+
+	t.Run("251 with default", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 251,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 1)
+		assert.Equal(t, packs.Packs[500], 1)
+		assert.NotEqual(t, packs.Packs[250], 2)
+	})
+
+	t.Run("501 with default", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 501,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 2)
+		assert.Equal(t, packs.Packs[250], 1)
+		assert.Equal(t, packs.Packs[500], 1)
+		assert.NotEqual(t, packs.Packs[1000], 1)
+		assert.NotEqual(t, packs.Packs[250], 3)
+	})
+
+	t.Run("12001 with default", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 12001,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 3)
+		assert.Equal(t, packs.Packs[5000], 2)
+		assert.Equal(t, packs.Packs[2000], 1)
+		assert.Equal(t, packs.Packs[250], 1)
+		assert.NotEqual(t, packs.Packs[5000], 3)
+	})
+
 }
 
 func TestHttp(t *testing.T) {
