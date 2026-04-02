@@ -1,68 +1,18 @@
 "use client";
 
-import { useState } from "react";
-
-function parsePackSizes(values: string[]): number[] {
-  return values.map((s) => {
-    const n = parseInt(s, 10);
-    return Number.isFinite(n) && n > 0 ? n : 0;
-  });
+function handleSubmitPackSizes() {
+  // TODO Placeholder — wire to API or state later
 }
 
-/** Greedy: use largest packs first to cover the item count. */
-function calculatePacks(itemCount: number, sizes: number[]): { pack: number; quantity: number }[] {
-  if (itemCount <= 0) return [];
-  const unique = [...new Set(sizes.filter((n) => n > 0))].sort((a, b) => b - a);
-  if (unique.length === 0) return [];
-
-  let remaining = itemCount;
-  const rows: { pack: number; quantity: number }[] = [];
-  for (const pack of unique) {
-    const quantity = Math.floor(remaining / pack);
-    if (quantity > 0) {
-      rows.push({ pack, quantity });
-      remaining -= quantity * pack;
-    }
-  }
-  return rows;
+function handleCalculate() {
+  // TODO Placeholder — wire to calculation or API later
 }
 
 export default function Home() {
-  const [packSizeInputs, setPackSizeInputs] = useState(["", "", ""]);
-  const [itemsInput, setItemsInput] = useState("263");
-  const [results, setResults] = useState<{ pack: number; quantity: number }[]>([]);
-
-  function handlePackChange(index: number, value: string) {
-    setPackSizeInputs((prev) => {
-      const next = [...prev];
-      next[index] = value;
-      return next;
-    });
-  }
-
-  function handleSubmitPackSizes() {
-    const sizes = parsePackSizes(packSizeInputs);
-    if (sizes.every((n) => n === 0)) {
-      return;
-    }
-    // Sizes are stored in inputs; submit acknowledges configuration (hook for API later).
-  }
-
-  function handleCalculate() {
-    const items = parseInt(itemsInput, 10);
-    const sizes = parsePackSizes(packSizeInputs);
-    if (!Number.isFinite(items) || items < 0) {
-      setResults([]);
-      return;
-    }
-    setResults(calculatePacks(items, sizes));
-  }
-
-  const displayRows =
-    results.length > 0 ? results : [
-      { pack: 0, quantity: 0 },
-      { pack: 0, quantity: 0 },
-    ];
+  const displayRows = [ //TODO get from server
+    { pack: 0, quantity: 0 },
+    { pack: 0, quantity: 0 },
+  ];
 
   return (
     <div className="min-h-full bg-white text-black">
@@ -81,8 +31,7 @@ export default function Home() {
                   type="number"
                   min={0}
                   inputMode="numeric"
-                  value={packSizeInputs[i]}
-                  onChange={(e) => handlePackChange(i, e.target.value)}
+                  defaultValue=""
                   className="w-28 border-2 border-black px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
                   aria-label={`Pack size ${i + 1}`}
                 />
@@ -109,8 +58,7 @@ export default function Home() {
               type="number"
               min={0}
               inputMode="numeric"
-              value={itemsInput}
-              onChange={(e) => setItemsInput(e.target.value)}
+              defaultValue="263"
               className="w-28 border border-neutral-400 px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
             />
             <button
@@ -137,7 +85,7 @@ export default function Home() {
                     type="text"
                     readOnly
                     value={row.pack > 0 ? String(row.pack) : ""}
-                    className="w-full border-2 border-black px-2 py-1 text-base bg-white"
+                    className="w-28 border-2 border-black px-2 py-1 text-base bg-white"
                     tabIndex={-1}
                     aria-label={`Result pack ${idx + 1}`}
                   />
@@ -147,7 +95,7 @@ export default function Home() {
                     type="text"
                     readOnly
                     value={row.quantity > 0 ? String(row.quantity) : ""}
-                    className="w-full border-2 border-black px-2 py-1 text-base bg-white"
+                    className="w-28 border-2 border-black px-2 py-1 text-base bg-white"
                     tabIndex={-1}
                     aria-label={`Result quantity ${idx + 1}`}
                   />
