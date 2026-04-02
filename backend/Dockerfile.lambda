@@ -2,7 +2,7 @@
 # Build from repository root: docker build -f backend/Dockerfile.lambda -t re-partners-lambda .
 # Push to ECR and configure the image as your Lambda deployment.
 
-FROM golang:1.24.4-bookworm AS builder
+FROM golang:1.25.0-bookworm AS builder
 WORKDIR /src/backend
 COPY backend/go.mod backend/go.sum ./
 RUN go mod download

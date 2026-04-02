@@ -4,6 +4,7 @@ import (
 	"backend/src/database"
 	"backend/src/shared"
 	"context"
+	"github.com/go-playground/validator/v10"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -28,5 +29,6 @@ func NewAppContext() (*shared.AppContext, error) {
 		Context:     ctx,
 		DataBase:    db,
 		ConfigTable: db.Table(database.ConfigTable),
+		Validator:   validator.New(validator.WithRequiredStructEnabled()),
 	}, nil
 }

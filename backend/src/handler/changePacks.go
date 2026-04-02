@@ -8,7 +8,7 @@ import (
 )
 
 type ChangePacksInput struct {
-	PackValues []int `json:"packValues"` //TODO disallow empty
+	PackValues []int `json:"packValues" validate:"max=100, dive,min=1"`
 }
 type ChangePacksOutput struct {
 	PackValues []int `json:"packValues"`
@@ -25,8 +25,8 @@ func ChangePacks(reqCtx *shared.RequestContext, input *ChangePacksInput) (*Chang
 	sort.Ints(out)
 
 	item := database.ConfigTableSchema{
-		PK:        database.PKPackValues,
-		PackValue: out,
+		PK:         database.PKPackValues,
+		PackValues: out,
 	}
 
 	err := reqCtx.AppContext.ConfigTable.Put(item).Run(reqCtx.Context)

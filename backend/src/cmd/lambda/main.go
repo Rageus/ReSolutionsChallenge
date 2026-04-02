@@ -5,6 +5,7 @@ import (
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
+	"github.com/go-playground/validator/v10"
 
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/guregu/dynamo/v2"
@@ -28,6 +29,7 @@ func init() {
 		Context:     ctx,
 		DataBase:    dynamo.New(cfg),
 		ConfigTable: db.Table(database.ConfigTable),
+		Validator:   validator.New(validator.WithRequiredStructEnabled()),
 	}
 }
 

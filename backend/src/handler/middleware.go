@@ -32,7 +32,12 @@ func handleRequestInternal[TIn any, TOut any](reqCtx *shared.RequestContext, han
 	err := json.Unmarshal([]byte(reqCtx.Body), &input)
 
 	if err != nil {
-		return shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("%s error while unmarshalling input body: %v %w", reqCtx.Path, string(reqCtx.Body), err))
+		return shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("%s error while unmarshalling input body: %v %w", reqCtx.Path, reqCtx.Body, err))
+	}
+
+	err = reqCtx.AppContext.Validator.Struct(input)
+	if err != nil {
+		return shared.NewErrorResponse(http.StatusUnprocessableEntity, fmt.Errorf("%s validation failed: %v %w", reqCtx.Path, reqCtx.Body, err))
 	}
 
 	output, err := handler(reqCtx, &input)

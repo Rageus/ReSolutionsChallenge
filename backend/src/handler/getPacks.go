@@ -24,5 +24,5 @@ func GetPacks(reqCtx *shared.RequestContext) (*GetPacksOutput, error) {
 		return nil, err
 	}
 
-	return &GetPacksOutput{PackValues: item.PackValue}, nil
+	return &GetPacksOutput{PackValues: item.PackValues}, nil
 }
