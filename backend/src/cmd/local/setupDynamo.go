@@ -1,21 +1,24 @@
-﻿package main
+package main
 
 import (
 	"context"
 	"fmt"
+	"os"
+	"time"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 	"github.com/guregu/dynamo/v2"
-	"time"
 )
 
 func LocalSetupDynamo(ctx context.Context, cfg aws.Config) (*dynamo.DB, error) {
 	dbConfig := dynamodb.NewFromConfig(cfg, func(o *dynamodb.Options) {
 		o.Credentials = credentials.NewStaticCredentialsProvider("local", "local", "")
 		o.Region = "us-east-1"
-		o.BaseEndpoint = aws.String("http://localhost:8000/")
+		o.BaseEndpoint = aws.String(os.Getenv("AWS_ENDPOINT_URL"))
+
 	})
 
 	tableName := aws.String("ConfigTable")

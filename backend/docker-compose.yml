@@ -1,0 +1,36 @@
+services:
+  re_partners-dynamodb-local:
+    command: "-jar DynamoDBLocal.jar -sharedDb"
+    image: "amazon/dynamodb-local:latest"
+    container_name: re_partners-dynamodb-local
+    ports:
+      - "8010:8000"
+    volumes:
+      - ./dynamodb/data:/home/dynamodblocal/data
+    working_dir: /home/dynamodblocal
+    security_opt:
+      - seccomp:unconfined
+  re_partners-dynamodb-admin:
+    image: aaronshaf/dynamodb-admin
+    container_name: re_partners-dynamodb-admin
+    ports:
+      - "8011:8001"
+    environment:
+      DYNAMO_ENDPOINT: "http://re_partners-dynamodb-local:8000"
+      AWS_REGION: "us-east-1"
+      AWS_ACCESS_KEY_ID: "local"
+      AWS_SECRET_ACCESS_KEY: "local"
+  re_partners_backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.local
+    ports:
+      - "9090:9090"
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: us-east-1
+      # AWS SDK v2 / shared config: override service endpoints for local DynamoDB
+      AWS_ENDPOINT_URL: http://re_partners-dynamodb-local:8000
+    depends_on:
+      - re_partners-dynamodb-local

@@ -4,11 +4,13 @@ import (
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
+
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 )
 
 const maxBodyBytes = int64(6291556)
@@ -34,6 +36,8 @@ func init() {
 		Context:  ctx,
 		DataBase: db,
 	}
+
+	fmt.Println("finished initializing")
 }
 
 func main() {
