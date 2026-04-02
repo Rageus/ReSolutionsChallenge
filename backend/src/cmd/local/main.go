@@ -4,12 +4,37 @@ import (
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/aws/aws-sdk-go-v2/credentials"
 	"io"
 	"log"
 	"net/http"
 )
 
 const maxBodyBytes = int64(6291556)
+
+var appCtx *shared.AppContext
+
+func init() {
+	ctx := context.Background()
+	cfg, err := config.LoadDefaultConfig(ctx, func(options *config.LoadOptions) error {
+		options.Credentials = credentials.NewStaticCredentialsProvider("x", "x", "")
+		return nil
+	})
+	if err != nil {
+		panic(err.Error())
+	}
+
+	db, err := LocalSetupDynamo(ctx, cfg)
+	if err != nil {
+		panic(err.Error())
+	}
+
+	appCtx = &shared.AppContext{
+		Context:  ctx,
+		DataBase: db,
+	}
+}
 
 func main() {
 	http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
@@ -27,7 +52,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	request := shared.NewRequestContext(context.Background(), r.Method, r.URL.Path, string(body))
+	request := shared.NewRequestContext(context.Background(), r.Method, r.URL.Path, string(body), appCtx)
 	response := handler.Router(request)
 
 	w.WriteHeader(response.StatusCode)

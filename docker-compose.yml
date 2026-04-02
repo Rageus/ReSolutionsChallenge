@@ -1,0 +1,20 @@
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    ports:
+      - "8000:8000"
+
+  re_partners_backend:
+    build:
+      context: .
+      dockerfile: ./backend/Dockerfile.local
+    ports:
+      - "9090:9090"
+    environment:
+      AWS_ACCESS_KEY_ID: local
+      AWS_SECRET_ACCESS_KEY: local
+      AWS_REGION: us-east-1
+      # AWS SDK v2 / shared config: override service endpoints for local DynamoDB
+      AWS_ENDPOINT_URL: http://dynamodb-local:8000
+    depends_on:
+      - dynamodb-local

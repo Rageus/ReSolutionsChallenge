@@ -1,0 +1,14 @@
+FROM golang:1.24.4-bookworm AS builder
+WORKDIR /src/backend
+COPY backend/go.mod backend/go.sum ./
+RUN go mod download
+COPY backend/ ./
+RUN CGO_ENABLED=0 GOOS=linux go build -o /local ./src/cmd/local
+
+FROM debian:bookworm-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=builder /local /app/local
+WORKDIR /app
+EXPOSE 9090
+ENTRYPOINT ["/app/local"]

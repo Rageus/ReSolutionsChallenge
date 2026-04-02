@@ -4,25 +4,43 @@ import (
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/guregu/dynamo/v2"
 
 	"github.com/aws/aws-lambda-go/events"
 	"github.com/aws/aws-lambda-go/lambda"
 )
+
+var appCtx *shared.AppContext
+
+func init() {
+	ctx := context.Background()
+	cfg, err := config.LoadDefaultConfig(ctx)
+	if err != nil {
+		panic(err.Error())
+	}
+
+	appCtx = &shared.AppContext{
+		Context:  ctx,
+		DataBase: dynamo.New(cfg),
+	}
+}
 
 func main() {
 	lambda.Start(handle)
 }
 
 func handle(ctx context.Context, req events.LambdaFunctionURLRequest) (events.LambdaFunctionURLResponse, error) {
-	reqCtx := shared.NewRequestContext(ctx, 
+	reqCtx := shared.NewRequestContext(ctx,
 		req.RequestContext.HTTP.Method,
 		req.RequestContext.HTTP.Path,
 		req.Body,
+		appCtx,
 	)
 	output := handler.Router(reqCtx)
 
 	return events.LambdaFunctionURLResponse{
 		StatusCode: output.StatusCode,
-		Body:       string(output.Body),
+		Body:       output.Body,
 	}, nil
 }
