@@ -164,30 +164,3 @@ func TestCalculate(t *testing.T) {
 	})
 
 }
-
-func TestHttp(t *testing.T) {
-	//t.Run("illegal zero value", func(t *testing.T) {
-	//	newPacksValues := []int{0}
-	//	_, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
-	//		PackValues: newPacksValues,
-	//	})
-	//	assert.Error(t, err)
-	//})
-	//
-	//t.Run("illegal negative value", func(t *testing.T) {
-	//	newPacksValues := []int{-1}
-	//	_, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
-	//		PackValues: newPacksValues,
-	//	})
-	//	assert.Error(t, err)
-	//})
-	//
-	//t.Run("legal positive value", func(t *testing.T) {
-	//	newPacksValues := []int{1}
-	//	changed, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
-	//		PackValues: newPacksValues,
-	//	})
-	//	assert.NoError(t, err)
-	//	assert.Equal(t, changed.PackValues, newPacksValues)
-	//})
-}
