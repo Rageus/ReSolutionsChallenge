@@ -5,6 +5,8 @@ import (
 	"backend/src/handler"
 	"backend/src/shared"
 	"context"
+	"net/http"
+
 	"github.com/go-playground/validator/v10"
 
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -38,6 +40,13 @@ func main() {
 }
 
 func handle(ctx context.Context, req events.LambdaFunctionURLRequest) (events.LambdaFunctionURLResponse, error) {
+	if req.RequestContext.HTTP.Method == http.MethodOptions {
+		return events.LambdaFunctionURLResponse{
+			StatusCode: http.StatusNoContent,
+			Headers:    handler.CorsHeaders(),
+		}, nil
+	}
+
 	reqCtx := shared.NewRequestContext(ctx,
 		req.RequestContext.HTTP.Method,
 		req.RequestContext.HTTP.Path,
@@ -49,5 +58,6 @@ func handle(ctx context.Context, req events.LambdaFunctionURLRequest) (events.La
 	return events.LambdaFunctionURLResponse{
 		StatusCode: output.StatusCode,
 		Body:       output.Body,
+		Headers:    handler.CorsHeaders(),
 	}, nil
 }

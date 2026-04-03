@@ -1,18 +1,138 @@
 "use client";
 
-function handleSubmitPackSizes() {
-  // TODO Placeholder — wire to API or state later
-}
+import { useCallback, useEffect, useState } from "react";
 
-function handleCalculate() {
-  // TODO Placeholder — wire to calculation or API later
-}
+const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+
+const btnPrimary =
+  "bg-[#5cb85c] px-4 py-2 text-white hover:bg-[#4cae4c] disabled:opacity-60 disabled:pointer-events-none";
+
+type PackRow = { pack: number; quantity: number };
 
 export default function Home() {
-  const displayRows = [ //TODO get from server
-    { pack: 0, quantity: 0 },
-    { pack: 0, quantity: 0 },
-  ];
+  const [packValues, setPackValues] = useState<number[]>([]);
+  const [packsReady, setPacksReady] = useState(false);
+  const [packsLoadError, setPacksLoadError] = useState<string | null>(null);
+  const [packsSaveError, setPacksSaveError] = useState<string | null>(null);
+  const [packsSavePending, setPacksSavePending] = useState(false);
+
+  const [displayRows, setDisplayRows] = useState<PackRow[]>([]);
+  const [calculateError, setCalculateError] = useState<string | null>(null);
+  const [calculatePending, setCalculatePending] = useState(false);
+  const [itemsOrdered, setItemsOrdered] = useState("263");
+
+  const loadPacks = useCallback(async () => {
+    setPacksLoadError(null);
+    setPacksReady(false);
+    try {
+      const res = await fetch(`${apiBase}/getPacks`);
+      if (!res.ok) {
+        setPacksLoadError(`Could not load pack sizes (${res.status})`);
+        setPacksReady(true);
+        return;
+      }
+      const data = (await res.json()) as { packValues?: unknown };
+      const raw = data.packValues;
+      if (!Array.isArray(raw)) {
+        setPacksLoadError("Invalid pack sizes response");
+        setPacksReady(true);
+        return;
+      }
+      const nums = raw
+        .map((v) => (typeof v === "number" ? v : Number.parseInt(String(v), 10)))
+        .filter((n) => Number.isFinite(n) && n >= 1);
+      setPackValues(nums);
+      setPacksReady(true);
+    } catch (e) {
+      setPacksLoadError(e instanceof Error ? e.message : "Could not load pack sizes");
+      setPacksReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPacks();
+  }, [loadPacks]);
+
+  async function handleSubmitPackSizes() {
+    setPacksSaveError(null);
+    setPacksSavePending(true);
+    try {
+      const res = await fetch(`${apiBase}/changePacks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ packValues }),
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        setPacksSaveError(text || `Save failed (${res.status})`);
+        return;
+      }
+      let data: { packValues?: number[] };
+      try {
+        data = JSON.parse(text) as { packValues?: number[] };
+      } catch {
+        setPacksSaveError("Invalid response from server");
+        return;
+      }
+      if (Array.isArray(data.packValues)) {
+        setPackValues(data.packValues);
+      }
+    } catch (e) {
+      setPacksSaveError(e instanceof Error ? e.message : "Save failed");
+    } finally {
+      setPacksSavePending(false);
+    }
+  }
+
+  function updatePackAt(index: number, raw: string) {
+    const n = Number.parseInt(raw, 10);
+    setPackValues((prev) => {
+      const next = [...prev];
+      next[index] = Number.isFinite(n) && n >= 1 ? n : 0;
+      return next;
+    });
+  }
+
+  async function handleCalculate() {
+    setCalculateError(null);
+    const items = Number.parseInt(itemsOrdered, 10);
+    if (!Number.isFinite(items) || items < 1) {
+      setCalculateError("Enter a whole number of items (at least 1).");
+      return;
+    }
+
+    setCalculatePending(true);
+    try {
+      const res = await fetch(`${apiBase}/calculatePacks`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemsOrdered: items }),
+      });
+      const text = await res.text();
+      if (!res.ok) {
+        setCalculateError(text || `Request failed (${res.status})`);
+        setDisplayRows([]);
+        return;
+      }
+      let data: { packsSorted?: PackRow[] };
+      try {
+        data = JSON.parse(text) as { packsSorted?: PackRow[] };
+      } catch {
+        setCalculateError("Invalid response from server");
+        setDisplayRows([]);
+        return;
+      }
+      setDisplayRows(Array.isArray(data.packsSorted) ? data.packsSorted : []);
+    } catch (e) {
+      setCalculateError(e instanceof Error ? e.message : "Request failed");
+      setDisplayRows([]);
+    } finally {
+      setCalculatePending(false);
+    }
+  }
+
+  const canSavePacks =
+    packValues.length > 0 && packValues.every((n) => Number.isFinite(n) && n >= 1);
 
   return (
     <div className="min-h-full bg-white text-black">
@@ -22,29 +142,46 @@ export default function Home() {
         <section className="mt-12">
           <div className="bg-neutral-200 px-3 py-2 font-bold text-neutral-900">Pack Sizes</div>
           <div className="border border-neutral-300">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="border-b border-neutral-200 px-3 py-3 last:border-b-0"
-              >
-                <input
-                  type="number"
-                  min={0}
-                  inputMode="numeric"
-                  defaultValue=""
-                  className="w-28 border-2 border-black px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
-                  aria-label={`Pack size ${i + 1}`}
-                />
-              </div>
-            ))}
+            {packsLoadError ? (
+              <p className="px-3 py-3 text-sm text-red-700" role="alert">
+                {packsLoadError}
+              </p>
+            ) : !packsReady ? (
+              <p className="px-3 py-3 text-sm text-neutral-600">Loading pack sizes…</p>
+            ) : packValues.length === 0 ? (
+              <p className="px-3 py-3 text-sm text-neutral-600">No pack sizes returned.</p>
+            ) : (
+              packValues.map((value, i) => (
+                <div
+                  key={i}
+                  className="border-b border-neutral-200 px-3 py-3 last:border-b-0"
+                >
+                  <input
+                    type="number"
+                    min={1}
+                    inputMode="numeric"
+                    value={value || ""}
+                    onChange={(e) => updatePackAt(i, e.target.value)}
+                    className="w-28 border-2 border-black px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
+                    aria-label={`Pack size ${i + 1}`}
+                  />
+                </div>
+              ))
+            )}
           </div>
           <button
             type="button"
-            onClick={handleSubmitPackSizes}
-            className="mt-4 bg-[#5cb85c] px-4 py-2 text-white hover:bg-[#4cae4c]"
+            onClick={() => void handleSubmitPackSizes()}
+            disabled={!packsReady || !canSavePacks || packsSavePending || packValues.length === 0}
+            className={`mt-4 ${btnPrimary}`}
           >
-            Submit pack sizes change
+            {packsSavePending ? "Saving…" : "Submit pack sizes change"}
           </button>
+          {packsSaveError ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">
+              {packsSaveError}
+            </p>
+          ) : null}
         </section>
 
         <section className="mt-14">
@@ -56,19 +193,26 @@ export default function Home() {
             <input
               id="items-count"
               type="number"
-              min={0}
+              min={1}
               inputMode="numeric"
-              defaultValue="263"
+              value={itemsOrdered}
+              onChange={(e) => setItemsOrdered(e.target.value)}
               className="w-28 border border-neutral-400 px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
             />
             <button
               type="button"
-              onClick={handleCalculate}
-              className="bg-[#5cb85c] px-4 py-2 text-white hover:bg-[#4cae4c]"
+              onClick={() => void handleCalculate()}
+              disabled={calculatePending}
+              className={btnPrimary}
             >
-              Calculate
+              {calculatePending ? "Calculating…" : "Calculate"}
             </button>
           </div>
+          {calculateError ? (
+            <p className="mt-2 text-sm text-red-700" role="alert">
+              {calculateError}
+            </p>
+          ) : null}
 
           <div className="mt-6 border border-neutral-300">
             <div className="grid grid-cols-2 border-b border-neutral-300 bg-neutral-200 font-bold">
@@ -80,25 +224,11 @@ export default function Home() {
                 key={`${row.pack}-${row.quantity}-${idx}`}
                 className="grid grid-cols-2 border-b border-neutral-300 last:border-b-0"
               >
-                <div className="border-r border-neutral-300 px-3 py-3">
-                  <input
-                    type="text"
-                    readOnly
-                    value={row.pack > 0 ? String(row.pack) : ""}
-                    className="w-28 border-2 border-black px-2 py-1 text-base bg-white"
-                    tabIndex={-1}
-                    aria-label={`Result pack ${idx + 1}`}
-                  />
+                <div className="border-r border-neutral-300 px-3 py-3 tabular-nums">
+                  {row.pack > 0 ? row.pack : ""}
                 </div>
-                <div className="px-3 py-3">
-                  <input
-                    type="text"
-                    readOnly
-                    value={row.quantity > 0 ? String(row.quantity) : ""}
-                    className="w-28 border-2 border-black px-2 py-1 text-base bg-white"
-                    tabIndex={-1}
-                    aria-label={`Result quantity ${idx + 1}`}
-                  />
+                <div className="px-3 py-3 tabular-nums">
+                  {row.quantity > 0 ? row.quantity : ""}
                 </div>
               </div>
             ))}

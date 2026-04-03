@@ -5,15 +5,22 @@ import (
 	"backend/src/database"
 	"backend/src/shared"
 	"errors"
-	"github.com/guregu/dynamo/v2"
 	"sort"
+
+	"github.com/guregu/dynamo/v2"
 )
 
 type CalculatePacksInput struct {
 	ItemsOrdered int `json:"itemsOrdered" validate:"min=1"`
 }
 type CalculatePacksOutput struct {
-	Packs map[int]int `json:"packs"`
+	Packs       map[int]int `json:"packs"`
+	PacksSorted []Pack      `json:"packsSorted"`
+}
+
+type Pack struct {
+	Pack     int `json:"pack"`
+	Quantity int `json:"quantity"`
 }
 
 func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (*CalculatePacksOutput, error) {
@@ -80,5 +87,13 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 		}
 	}
 
-	return &CalculatePacksOutput{Packs: packCounts}, nil
+	packsSorted := make([]Pack, 0, len(packCounts))
+	for packSize, qty := range packCounts {
+		packsSorted = append(packsSorted, Pack{Pack: packSize, Quantity: qty})
+	}
+	sort.Slice(packsSorted, func(i, j int) bool {
+		return packsSorted[i].Pack > packsSorted[j].Pack
+	})
+
+	return &CalculatePacksOutput{Packs: packCounts, PacksSorted: packsSorted}, nil
 }

@@ -29,16 +29,17 @@ func handleRequestInternal[TIn any, TOut any](reqCtx *shared.RequestContext, han
 	}()
 
 	var input TIn
-	if len(reqCtx.Body) == 0 {
-		err := json.Unmarshal([]byte(reqCtx.Body), &input)
-		if err != nil {
+	if len(reqCtx.Body) > 0 {
+		if err := json.Unmarshal([]byte(reqCtx.Body), &input); err != nil {
 			return shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("%s error while unmarshalling input body: %v %w", reqCtx.Path, reqCtx.Body, err))
 		}
 	}
 
-	err := reqCtx.AppContext.Validator.Struct(input)
-	if err != nil {
-		return shared.NewErrorResponse(http.StatusUnprocessableEntity, fmt.Errorf("%s validation failed: %v %w", reqCtx.Path, reqCtx.Body, err))
+	// GET typically has no JSON body; handlers ignore input. Validator rejects nil struct.
+	if len(reqCtx.Body) > 0 || reqCtx.Method != http.MethodGet {
+		if err := reqCtx.AppContext.Validator.Struct(input); err != nil {
+			return shared.NewErrorResponse(http.StatusUnprocessableEntity, fmt.Errorf("%s validation failed: %v %w", reqCtx.Path, reqCtx.Body, err))
+		}
 	}
 
 	output, err := handler(reqCtx, &input)

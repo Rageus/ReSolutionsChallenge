@@ -8,7 +8,7 @@ import (
 )
 
 type ChangePacksInput struct {
-	PackValues []int `json:"packValues" validate:"max=100, dive,min=1"`
+	PackValues []int `json:"packValues" validate:"max=100,dive,min=1"`
 }
 type ChangePacksOutput struct {
 	PackValues []int `json:"packValues"`
