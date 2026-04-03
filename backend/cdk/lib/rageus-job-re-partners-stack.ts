@@ -1,16 +1,47 @@
-import * as cdk from 'aws-cdk-lib/core';
-import { Construct } from 'constructs';
-// import * as sqs from 'aws-cdk-lib/aws-sqs';
+import * as cdk from 'aws-cdk-lib';
+import {CfnOutput, IgnoreMode, RemovalPolicy} from 'aws-cdk-lib';
+import {Construct} from 'constructs';
+import * as lambda from 'aws-cdk-lib/aws-lambda';
+import {FunctionUrlAuthType} from 'aws-cdk-lib/aws-lambda';
+import * as path from "node:path";
+import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import {LogGroup, RetentionDays} from "aws-cdk-lib/aws-logs";
+
 
 export class RageusJobRePartnersStack extends cdk.Stack {
-  constructor(scope: Construct, id: string, props?: cdk.StackProps) {
-    super(scope, id, props);
+    constructor(scope: Construct, id: string, props?: cdk.StackProps) {
+        super(scope, id, props);
+        
+        const configTableProps: dynamodb.TableProps = {
+            partitionKey: {name: "pk", type: dynamodb.AttributeType.STRING},
+            tableName: "ConfigTable",
+            billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
+            removalPolicy:RemovalPolicy.DESTROY,
+        };
+        
+        const configTable = new dynamodb.Table(this, "ConfigTable", configTableProps)
 
-    // The code that defines your stack goes here
+        const repoRoot = path.join(__dirname, '..', '..', 'src');
+        const handlerLogGroup = new LogGroup(this, "HandlerLogs", {
+            retention: RetentionDays.ONE_DAY,
+            logGroupName: "HandlerLogs",
+            removalPolicy: RemovalPolicy.DESTROY,
+        });
 
-    // example resource
-    // const queue = new sqs.Queue(this, 'CdkQueue', {
-    //   visibilityTimeout: cdk.Duration.seconds(300)
-    // });
-  }
+        const handlerLambda = new lambda.DockerImageFunction(this, "HandlerLambda", {
+            code: lambda.DockerImageCode.fromImageAsset(repoRoot, {
+                file: 'Dockerfile.lambda',
+            }),
+            functionName: "HandlerLambda",
+            loggingFormat: lambda.LoggingFormat.JSON,
+            logGroup: handlerLogGroup
+        });
+        const handlerLambdaUrl = handlerLambda.addFunctionUrl({
+            authType: FunctionUrlAuthType.NONE,
+        })
+        
+        configTable.grantReadWriteData(handlerLambda)
+
+        new CfnOutput(this, "HandlerLambdaUrl", { value: handlerLambdaUrl.url, })
+    }
 }

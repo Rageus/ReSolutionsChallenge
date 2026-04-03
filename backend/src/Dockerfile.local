@@ -4,6 +4,6 @@ WORKDIR /app
 COPY . .
 
 RUN go mod download
-RUN go build -tags lambda.norpc -o main ./src/cmd/local
+RUN go build -tags lambda.norpc -o main ./cmd/local
 
 CMD ["/app/main"]

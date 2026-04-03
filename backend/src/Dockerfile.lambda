@@ -1,0 +1,13 @@
+FROM golang:1.22.1-alpine3.18 as installer
+WORKDIR /build
+COPY go.mod .
+COPY go.sum .
+COPY src/ .
+
+RUN go build -tags lambda.norpc -o main ./cmd/lambda/main.go
+
+# release
+FROM public.ecr.aws/lambda/provided:al2
+WORKDIR /app
+COPY --from=installer /build/main .
+ENTRYPOINT [ "./main" ]
