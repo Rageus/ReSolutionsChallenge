@@ -7,6 +7,14 @@ const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
 const btnPrimary =
   "bg-[#5cb85c] px-4 py-2 text-white hover:bg-[#4cae4c] disabled:opacity-60 disabled:pointer-events-none";
 
+const btnSecondary =
+  "border border-neutral-400 bg-white px-3 py-1.5 text-sm text-neutral-800 hover:bg-neutral-50 disabled:opacity-60 disabled:pointer-events-none";
+
+const btnDanger =
+  "border border-red-300 bg-white px-3 py-1.5 text-sm text-red-800 hover:bg-red-50 disabled:opacity-60 disabled:pointer-events-none";
+
+const maxPackSizes = 100;
+
 type PackRow = { pack: number; quantity: number };
 
 export default function Home() {
@@ -93,6 +101,19 @@ export default function Home() {
     });
   }
 
+  function addPackSize() {
+    setPackValues((prev) => {
+      if (prev.length >= maxPackSizes) return prev;
+      const valid = prev.filter((n) => Number.isFinite(n) && n >= 1);
+      const highest = valid.length > 0 ? Math.max(...valid) : 0;
+      return [...prev, highest + 1];
+    });
+  }
+
+  function removePackAt(index: number) {
+    setPackValues((prev) => prev.filter((_, i) => i !== index));
+  }
+
   async function handleCalculate() {
     setCalculateError(null);
     const items = Number.parseInt(itemsOrdered, 10);
@@ -148,31 +169,54 @@ export default function Home() {
               </p>
             ) : !packsReady ? (
               <p className="px-3 py-3 text-sm text-neutral-600">Loading pack sizes…</p>
-            ) : packValues.length === 0 ? (
-              <p className="px-3 py-3 text-sm text-neutral-600">No pack sizes returned.</p>
             ) : (
-              packValues.map((value, i) => (
-                <div
-                  key={i}
-                  className="border-b border-neutral-200 px-3 py-3 last:border-b-0"
-                >
-                  <input
-                    type="number"
-                    min={1}
-                    inputMode="numeric"
-                    value={value || ""}
-                    onChange={(e) => updatePackAt(i, e.target.value)}
-                    className="w-28 border-2 border-black px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
-                    aria-label={`Pack size ${i + 1}`}
-                  />
-                </div>
-              ))
+              <div className="divide-y divide-neutral-200">
+                {packValues.length === 0 ? (
+                  <div className="px-3 py-3">
+                    <p className="text-sm text-neutral-600">
+                      No pack sizes yet. Add one to configure the calculator.
+                    </p>
+                  </div>
+                ) : (
+                  packValues.map((value, i) => (
+                    <div key={i} className="flex flex-wrap items-center gap-3 px-3 py-3">
+                      <input
+                        type="number"
+                        min={1}
+                        inputMode="numeric"
+                        value={value || ""}
+                        onChange={(e) => updatePackAt(i, e.target.value)}
+                        className="w-28 border-2 border-black px-2 py-1 text-base outline-none focus:ring-2 focus:ring-neutral-400"
+                        aria-label={`Pack size ${i + 1}`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => removePackAt(i)}
+                        className={btnDanger}
+                        aria-label={`Remove pack size ${i + 1}`}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))
+                )}
+                {packValues.length < maxPackSizes ? (
+                  <div className="flex flex-wrap items-center px-3 py-3 bg-neutral-50">
+                    <button type="button" onClick={addPackSize} className={btnSecondary}>
+                      Add pack size
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             )}
           </div>
+          {packValues.length >= maxPackSizes ? (
+            <p className="mt-2 text-sm text-neutral-600">Maximum {maxPackSizes} pack sizes.</p>
+          ) : null}
           <button
             type="button"
             onClick={() => void handleSubmitPackSizes()}
-            disabled={!packsReady || !canSavePacks || packsSavePending || packValues.length === 0}
+            disabled={!packsReady || !canSavePacks || packsSavePending}
             className={`mt-4 ${btnPrimary}`}
           >
             {packsSavePending ? "Saving…" : "Submit pack sizes change"}
