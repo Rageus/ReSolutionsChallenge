@@ -53,7 +53,7 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 	}
 
 	if remaining > 0 {
-		//remaining is always < lowest pack value at this point
+		//remaining is always < the lowest pack value at this point
 		//can we "upgrade" a package?
 		lowest := packValuesDesc[len(packValuesDesc)-1]
 
