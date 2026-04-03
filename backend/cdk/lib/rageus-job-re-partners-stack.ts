@@ -5,6 +5,7 @@ import * as lambda from 'aws-cdk-lib/aws-lambda';
 import {FunctionUrlAuthType} from 'aws-cdk-lib/aws-lambda';
 import * as path from "node:path";
 import * as dynamodb from "aws-cdk-lib/aws-dynamodb";
+import {Platform} from "aws-cdk-lib/aws-ecr-assets";
 import {LogGroup, RetentionDays} from "aws-cdk-lib/aws-logs";
 
 
@@ -31,6 +32,7 @@ export class RageusJobRePartnersStack extends cdk.Stack {
         const handlerLambda = new lambda.DockerImageFunction(this, "HandlerLambda", {
             code: lambda.DockerImageCode.fromImageAsset(repoRoot, {
                 file: 'Dockerfile.lambda',
+                platform: Platform.LINUX_AMD64,
             }),
             functionName: "HandlerLambda",
             loggingFormat: lambda.LoggingFormat.JSON,
