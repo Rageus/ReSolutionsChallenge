@@ -1,0 +1,7 @@
+# CDK output and tooling — nested asset symlinks break Docker/CDK if included
+cdk
+cdk.out
+
+.git
+node_modules
+dynamodb

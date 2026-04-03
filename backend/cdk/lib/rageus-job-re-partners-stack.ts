@@ -1,5 +1,5 @@
 import * as cdk from 'aws-cdk-lib';
-import {CfnOutput, IgnoreMode, RemovalPolicy} from 'aws-cdk-lib';
+import {CfnOutput, RemovalPolicy} from 'aws-cdk-lib';
 import {Construct} from 'constructs';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import {FunctionUrlAuthType} from 'aws-cdk-lib/aws-lambda';
@@ -22,7 +22,7 @@ export class RageusJobRePartnersStack extends cdk.Stack {
         
         const configTable = new dynamodb.Table(this, "ConfigTable", configTableProps)
 
-        const repoRoot = path.join(__dirname, '..', '..', 'src');
+        const repoRoot = path.join(__dirname, '..', '..');
         const handlerLogGroup = new LogGroup(this, "HandlerLogs", {
             retention: RetentionDays.ONE_DAY,
             logGroupName: "HandlerLogs",
@@ -33,6 +33,7 @@ export class RageusJobRePartnersStack extends cdk.Stack {
             code: lambda.DockerImageCode.fromImageAsset(repoRoot, {
                 file: 'Dockerfile.lambda',
                 platform: Platform.LINUX_AMD64,
+                exclude: ['cdk'], // Exclude backend/cdk (including nested cdk/cdk.out); Just a safety to prevent infinite recursion folder
             }),
             functionName: "HandlerLambda",
             loggingFormat: lambda.LoggingFormat.JSON,
