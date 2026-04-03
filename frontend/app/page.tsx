@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 const apiBase = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
+const apiTargetName = (process.env.NEXT_PUBLIC_API_TARGET_NAME ?? "").trim();
 
 const btnPrimary =
   "bg-[#5cb85c] px-4 py-2 text-white hover:bg-[#4cae4c] disabled:opacity-60 disabled:pointer-events-none";
@@ -158,7 +159,14 @@ export default function Home() {
   return (
     <div className="min-h-full bg-white text-black">
       <main className="mx-auto max-w-3xl px-4 py-10 font-sans">
-        <h1 className="text-3xl font-bold tracking-tight">Order Packs Calculator</h1>
+        <h1 className="text-3xl font-bold tracking-tight">
+          Order Packs Calculator
+          {apiTargetName ? (
+            <span className="ml-2 text-lg font-normal tracking-normal text-neutral-500">
+              ({apiTargetName})
+            </span>
+          ) : null}
+        </h1>
 
         <section className="mt-12">
           <div className="bg-neutral-200 px-3 py-2 font-bold text-neutral-900">Pack Sizes</div>
