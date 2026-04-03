@@ -58,7 +58,7 @@ func handle(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(response.StatusCode)
 
 	if _, err := io.WriteString(w, response.Body); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		// Headers already sent; cannot send a second HTTP error response.
+		log.Printf("write response: %v", err)
 	}
 }

@@ -24,21 +24,28 @@ func HandlePost[TIn any, TOut any](reqCtx *shared.RequestContext, handler Handle
 func handleRequestInternal[TIn any, TOut any](reqCtx *shared.RequestContext, handler HandleInputOutputFunc[TIn, TOut]) (resp *shared.ResponseOutput) {
 	defer func() {
 		if r := recover(); r != nil {
-			resp = shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("Recovered from panic: %v\n%s", r, debug.Stack()))
+			reqCtx.Logger.Error("handler panic",
+				"panic", r,
+				"path", reqCtx.Path,
+				"stack", string(debug.Stack()),
+			)
+			resp = shared.NewErrorResponse(http.StatusInternalServerError, fmt.Errorf("internal server error"))
 		}
 	}()
 
 	var input TIn
 	if len(reqCtx.Body) > 0 {
 		if err := json.Unmarshal([]byte(reqCtx.Body), &input); err != nil {
-			return shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("%s error while unmarshalling input body: %v %w", reqCtx.Path, reqCtx.Body, err))
+			reqCtx.Logger.Warn("invalid JSON body", "path", reqCtx.Path, "body_len", len(reqCtx.Body), "err", err)
+			return shared.NewErrorResponse(http.StatusBadRequest, fmt.Errorf("%s: invalid JSON body", reqCtx.Path))
 		}
 	}
 
 	// GET typically has no JSON body; handlers ignore input. Validator rejects nil struct.
 	if len(reqCtx.Body) > 0 || reqCtx.Method != http.MethodGet {
 		if err := reqCtx.AppContext.Validator.Struct(input); err != nil {
-			return shared.NewErrorResponse(http.StatusUnprocessableEntity, fmt.Errorf("%s validation failed: %v %w", reqCtx.Path, reqCtx.Body, err))
+			reqCtx.Logger.Warn("validation failed", "path", reqCtx.Path, "err", err)
+			return shared.NewErrorResponse(http.StatusUnprocessableEntity, fmt.Errorf("%s: validation failed: %w", reqCtx.Path, err))
 		}
 	}
 

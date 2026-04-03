@@ -5,7 +5,6 @@ import (
 	"backend/src/handler"
 	"backend/src/local"
 	"backend/src/shared"
-	"log"
 
 	"github.com/stretchr/testify/assert"
 
@@ -15,7 +14,7 @@ import (
 func TestGetAndSet(t *testing.T) {
 	appCtx, err := local.NewAppContext()
 	if err != nil {
-		log.Fatalf("test full system failed. Is the docker container running? %s", err.Error())
+		t.Fatalf("test full system failed. Is the docker container running? %v", err)
 	}
 
 	defer func(appCtx *shared.AppContext) {
@@ -74,7 +73,7 @@ func TestGetAndSet(t *testing.T) {
 func TestCalculate(t *testing.T) {
 	appCtx, appErr := local.NewAppContext()
 	if appErr != nil {
-		log.Fatalf("test full system failed. Is the docker container running? %s", appErr.Error())
+		t.Fatalf("test full system failed. Is the docker container running? %v", appErr)
 	}
 
 	defer func(appCtx *shared.AppContext) {

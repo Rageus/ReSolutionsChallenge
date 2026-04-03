@@ -22,14 +22,14 @@ func init() {
 	ctx := context.Background()
 	cfg, err := config.LoadDefaultConfig(ctx)
 	if err != nil {
-		panic(err.Error())
+		panic(err)
 	}
 
 	db := dynamo.New(cfg)
 
 	appCtx = &shared.AppContext{
 		Context:     ctx,
-		DataBase:    dynamo.New(cfg),
+		DataBase:    db,
 		ConfigTable: db.Table(database.ConfigTable),
 		Validator:   validator.New(validator.WithRequiredStructEnabled()),
 	}

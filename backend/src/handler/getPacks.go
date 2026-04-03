@@ -15,7 +15,9 @@ type GetPacksOutput struct {
 
 func GetPacks(reqCtx *shared.RequestContext) (*GetPacksOutput, error) {
 	var item database.ConfigTableSchema
-	err := reqCtx.AppContext.ConfigTable.Get("pk", database.PKPackValues).One(reqCtx.Context, &item)
+	err := reqCtx.AppContext.ConfigTable.Get("pk", database.PKPackValues).
+		Consistent(true).
+		One(reqCtx.Context, &item)
 
 	if errors.Is(err, dynamo.ErrNotFound) {
 		return &GetPacksOutput{PackValues: consts.DefaultItemValues}, nil
