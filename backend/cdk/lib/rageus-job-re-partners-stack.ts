@@ -12,14 +12,14 @@ import {LogGroup, RetentionDays} from "aws-cdk-lib/aws-logs";
 export class RageusJobRePartnersStack extends cdk.Stack {
     constructor(scope: Construct, id: string, props?: cdk.StackProps) {
         super(scope, id, props);
-        
+
         const configTableProps: dynamodb.TableProps = {
             partitionKey: {name: "pk", type: dynamodb.AttributeType.STRING},
             tableName: "ConfigTable",
             billingMode: dynamodb.BillingMode.PAY_PER_REQUEST,
-            removalPolicy:RemovalPolicy.DESTROY,
+            removalPolicy: RemovalPolicy.DESTROY,
         };
-        
+
         const configTable = new dynamodb.Table(this, "ConfigTable", configTableProps)
 
         const repoRoot = path.join(__dirname, '..', '..');
@@ -42,9 +42,9 @@ export class RageusJobRePartnersStack extends cdk.Stack {
         const handlerLambdaUrl = handlerLambda.addFunctionUrl({
             authType: FunctionUrlAuthType.NONE,
         })
-        
+
         configTable.grantReadWriteData(handlerLambda)
 
-        new CfnOutput(this, "HandlerLambdaUrl", { value: handlerLambdaUrl.url, })
+        new CfnOutput(this, "HandlerLambdaUrl", {value: handlerLambdaUrl.url,})
     }
 }
