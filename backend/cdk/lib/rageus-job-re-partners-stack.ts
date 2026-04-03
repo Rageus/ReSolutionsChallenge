@@ -33,7 +33,7 @@ export class RageusJobRePartnersStack extends cdk.Stack {
             code: lambda.DockerImageCode.fromImageAsset(repoRoot, {
                 file: 'Dockerfile.lambda',
                 platform: Platform.LINUX_AMD64,
-                exclude: ['cdk'], // Exclude backend/cdk (including nested cdk/cdk.out); Just a safety to prevent infinite recursion folder
+                exclude: ['cdk'], // Exclude backend/cdk (including nested cdk/cdk.out); safety to avoid infinite recursion when bundling the image asset.
             }),
             functionName: "HandlerLambda",
             loggingFormat: lambda.LoggingFormat.JSON,

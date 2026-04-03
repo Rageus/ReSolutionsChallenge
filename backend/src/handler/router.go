@@ -6,9 +6,10 @@ import (
 	"net/http"
 )
 
+// Router is the shared "entry point". All cmd/*/main.go entry points lead here.
 func Router(reqCtx *shared.RequestContext) *shared.ResponseOutput {
 	if reqCtx.Method == http.MethodGet {
-		if reqCtx.Path == "/getPacks" {
+		if reqCtx.Path == "/getPacks" { //using `if` instead of router map to keep things simple.
 			return HandleGet(reqCtx, GetPacks)
 		}
 	}

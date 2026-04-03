@@ -1,23 +1,21 @@
 package handler
 
 import (
-	"backend/src/consts"
 	"backend/src/database"
 	"backend/src/shared"
 	"sort"
 )
 
 type ChangePacksInput struct {
-	PackValues []int `json:"packValues" validate:"max=100,dive,min=1"`
+	//we do not allow empty input or <= 0 values to prevent inconclusive issues with calculate
+	PackValues []int `json:"packValues" validate:"min=1,max=100,dive,min=1"`
 }
 type ChangePacksOutput struct {
 	PackValues []int `json:"packValues"`
 }
 
+// ChangePacks code pretty much explains itself. We just put items to the DB here.
 func ChangePacks(reqCtx *shared.RequestContext, input *ChangePacksInput) (*ChangePacksOutput, error) {
-	if len(input.PackValues) == 0 {
-		input.PackValues = consts.DefaultItemValues
-	}
 
 	// Sort for nicer client side listing and DB inspection
 	out := make([]int, len(input.PackValues))

@@ -13,12 +13,14 @@ type GetPacksOutput struct {
 	PackValues []int `json:"packValues"`
 }
 
+// GetPacks code pretty much explains itself. We just return items from a DB here.
 func GetPacks(reqCtx *shared.RequestContext) (*GetPacksOutput, error) {
 	var item database.ConfigTableSchema
 	err := reqCtx.AppContext.ConfigTable.Get("pk", database.PKPackValues).
-		Consistent(true).
+		Consistent(true). //use consistent read to avoid edge cases on page load
 		One(reqCtx.Context, &item)
 
+	//by default, the DB entry is missing. In that case, fall back to defaults
 	if errors.Is(err, dynamo.ErrNotFound) {
 		return &GetPacksOutput{PackValues: consts.DefaultItemValues}, nil
 	}

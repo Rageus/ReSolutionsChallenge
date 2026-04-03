@@ -44,16 +44,18 @@ func TestGetAndSet(t *testing.T) {
 	})
 
 	t.Run("illegal empty items", func(t *testing.T) {
+		packs, err := handler.GetPacks(reqCtx)
+		assert.NoError(t, err)
+
 		var newPacksValues []int
-		changed, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
+		_, err = handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
 			PackValues: newPacksValues,
 		})
-		assert.NoError(t, err)
-		assert.Equal(t, changed.PackValues, consts.DefaultItemValues)
+		assert.Error(t, err)
 
 		newPacks, err := handler.GetPacks(reqCtx)
 		assert.NoError(t, err)
-		assert.Equal(t, newPacks.PackValues, consts.DefaultItemValues)
+		assert.Equal(t, newPacks.PackValues, packs.PackValues)
 	})
 
 	t.Run("sorting items", func(t *testing.T) {

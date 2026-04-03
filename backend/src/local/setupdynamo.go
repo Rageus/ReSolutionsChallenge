@@ -32,7 +32,7 @@ func SetupDynamo(ctx context.Context, cfg aws.Config) (*dynamo.DB, error) {
 
 	err := db.CreateTable("ConfigTable", database.ConfigTableSchema{}).OnDemand(true).Wait(ctx)
 	if err != nil {
-		//continue on this error as it table might still be there after restarting the container.
+		//continue on this error as the table might still be there after restarting the container.
 		var riu *types.ResourceInUseException
 		if !errors.As(err, &riu) {
 			return nil, fmt.Errorf("waiting for table failed: %s, %w", endpoint, err)

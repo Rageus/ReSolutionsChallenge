@@ -23,10 +23,14 @@ type Pack struct {
 	Quantity int `json:"quantity"`
 }
 
+// CalculatePacks see details below.
 func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (*CalculatePacksOutput, error) {
+
+	// while I could have passed these values via input body,
+	// I decided the source of truth should always be the DB over some lingering client state.
 	var item database.ConfigTableSchema
 	err := reqCtx.AppContext.ConfigTable.Get("pk", database.PKPackValues).
-		Consistent(true).
+		Consistent(true). //use consistent read to avoid edge cases on page load
 		One(reqCtx.Context, &item)
 
 	if err != nil && !errors.Is(err, dynamo.ErrNotFound) {
@@ -37,6 +41,7 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 		item.PackValues = consts.DefaultItemValues
 	}
 
+	//TODO rewrite and document
 	packValuesDesc := make([]int, len(item.PackValues))
 	copy(packValuesDesc, item.PackValues)
 	sort.Sort(sort.Reverse(sort.IntSlice(packValuesDesc)))
@@ -54,7 +59,7 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 
 	if remaining > 0 {
 		//remaining is always < the lowest pack value at this point
-		//can we "upgrade" a package?
+		//can we "upgrade" a pack?
 		lowest := packValuesDesc[len(packValuesDesc)-1]
 
 		upgradableAddPack := lowest
@@ -73,7 +78,7 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 			}
 		}
 
-		//if anything still remaining, then give out lowest package
+		//if anything still remaining, then give out lowest pack
 		packCounts[upgradableAddPack]++
 
 		if upgradableSubPack > 0 {
