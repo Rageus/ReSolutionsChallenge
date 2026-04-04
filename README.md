@@ -81,6 +81,17 @@ To run the integration tests, you again need two terminals.
 
 **Note:** Even though Docker Compose is used, the tests do not send requests to the Dockerized backend endpoint. Docker Compose is only used here to run the database, so test runs stay fast and tooling such as code coverage works as usual.
 
+## Where to find what?
+
+The **AWS CDK** app lives under [`backend/cdk/`](backend/cdk/): the stack is defined in [`backend/cdk/lib/rageus-job-re-partners-stack.ts`](backend/cdk/lib/rageus-job-re-partners-stack.ts), and the CDK entry point is [`backend/cdk/bin/cdk.ts`](backend/cdk/bin/cdk.ts).
+
+**Integration tests** for the handler are in [`backend/src/handler/integration_test.go`](backend/src/handler/integration_test.go) (run from `backend/src/handler` as in [How to run integration tests](#how-to-run-integration-tests)).
+
+**Go backend** source (handler, storage, local setup) is under [`backend/src/`](backend/src/). The backend is mostly manually written, with a few exceptions.
+
+The **Next.js** home page is [`frontend/app/page.tsx`](frontend/app/page.tsx).
+The frontend is mostly AI generated.
+
 ## Troubleshooting
 
 ### Running tests gives: compile: version "go1.24.4" does not match go tool version "go1.25.0"
