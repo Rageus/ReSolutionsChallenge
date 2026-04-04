@@ -5,6 +5,8 @@ import (
 	"backend/src/database"
 	"backend/src/shared"
 	"errors"
+	"fmt"
+	"slices"
 	"sort"
 
 	"github.com/guregu/dynamo/v2"
@@ -38,67 +40,100 @@ func CalculatePacks(reqCtx *shared.RequestContext, input *CalculatePacksInput) (
 	}
 
 	if len(item.PackValues) == 0 {
+		//in case items were never set in the DB
 		item.PackValues = consts.DefaultItemValues
 	}
 
-	//TODO rewrite and document
-	packValuesDesc := make([]int, len(item.PackValues))
-	copy(packValuesDesc, item.PackValues)
-	sort.Sort(sort.Reverse(sort.IntSlice(packValuesDesc)))
+	packArr, err := calculatePacks(item.PackValues, input.ItemsOrdered)
+	if err != nil {
+		return nil, err
+	}
+	packMap := make(map[int]int)
 
-	remaining := input.ItemsOrdered
-	packCounts := make(map[int]int)
-
-	for _, packSize := range packValuesDesc {
-		n := remaining / packSize
-		if n > 0 {
-			packCounts[packSize] = n
-			remaining -= n * packSize
-		}
+	for _, pack := range packArr {
+		packMap[pack]++
 	}
 
-	if remaining > 0 {
-		//remaining is always < the lowest pack value at this point
-		//can we "upgrade" a pack?
-		lowest := packValuesDesc[len(packValuesDesc)-1]
-
-		upgradableAddPack := lowest
-		upgradableSubPack := 0
-		upgradableLowest := lowest
-
-		// len - 1 to prevent IndexOutOfRange
-		for i := 0; i < len(packValuesDesc)-1; i++ {
-			packSize := packValuesDesc[i]
-			nextLowerSize := packValuesDesc[i+1]
-
-			if packCounts[nextLowerSize] > 0 && packSize-nextLowerSize <= upgradableLowest {
-				upgradableAddPack = packSize
-				upgradableSubPack = nextLowerSize
-				upgradableLowest = packSize - nextLowerSize
-			}
-		}
-
-		//if anything still remaining, then give out lowest pack
-		packCounts[upgradableAddPack]++
-
-		if upgradableSubPack > 0 {
-			packsLeft := packCounts[upgradableSubPack] - 1
-
-			if packsLeft == 0 {
-				delete(packCounts, upgradableSubPack)
-			} else {
-				packCounts[upgradableSubPack] = packsLeft
-			}
-		}
-	}
-
-	packsSorted := make([]Pack, 0, len(packCounts))
-	for packSize, qty := range packCounts {
+	packsSorted := make([]Pack, 0, len(packMap))
+	for packSize, qty := range packMap {
 		packsSorted = append(packsSorted, Pack{Pack: packSize, Quantity: qty})
 	}
 	sort.Slice(packsSorted, func(i, j int) bool {
 		return packsSorted[i].Pack > packsSorted[j].Pack
 	})
 
-	return &CalculatePacksOutput{Packs: packCounts, PacksSorted: packsSorted}, nil
+	return &CalculatePacksOutput{Packs: packMap, PacksSorted: packsSorted}, nil
+}
+
+func calculatePacks(packValues []int, itemCount int) ([]int, error) {
+	packValuesAsc := make([]int, len(packValues))
+	copy(packValuesAsc, packValues)
+	sort.Ints(packValuesAsc)
+
+	minPack := packValuesAsc[0]
+
+	var bestPacks []int
+	var bestSum int
+
+	packs := []int{minPack}
+
+	for i := 0; i < 1000000; i++ {
+		sum := 0
+		for _, v := range packs {
+			sum += v
+		}
+		if sum == itemCount {
+			return packs, nil
+		} else if sum > itemCount {
+			if len(bestPacks) == 0 || bestSum > sum {
+				bestPacks = make([]int, len(packs))
+				copy(bestPacks, packs)
+
+				bestSum = sum
+			}
+
+			packs = calcNextBatchSize(packs, minPack)
+		} else {
+			packs = CalcNextPack(packValuesAsc, packs)
+		}
+
+		if itemCount/minPack < len(packs) {
+			return bestPacks, nil
+		}
+	}
+
+	return nil, fmt.Errorf("infinite loop - should never go here")
+}
+
+func CalcNextPack(packValuesAsc []int, packs []int) []int {
+	minPack := packValuesAsc[0]
+	maxPack := packValuesAsc[len(packValuesAsc)-1]
+
+	for i := 0; i < len(packs); i++ {
+		if packs[i] == maxPack {
+			packs[i] = minPack
+		} else {
+			packValue := packs[i]
+			packIndex := slices.Index(packValuesAsc, packValue)
+			nextValue := packValuesAsc[packIndex+1]
+			packs[i] = nextValue
+
+			break
+		}
+
+		if i == len(packs)-1 {
+			return calcNextBatchSize(packs, minPack)
+		}
+	}
+
+	return packs
+}
+
+func calcNextBatchSize(packs []int, minPack int) []int {
+	newSizePacks := make([]int, len(packs)+1)
+	for i := range newSizePacks {
+		newSizePacks[i] = minPack
+	}
+
+	return newSizePacks
 }

@@ -72,6 +72,47 @@ func TestGetAndSet(t *testing.T) {
 	})
 }
 
+func TestCalculateNext(t *testing.T) {
+	arr := []int{1, 2, 3}
+	pack := []int{1}
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{2}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{3}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{1, 1}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{2, 1}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{3, 1}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{1, 2}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{2, 2}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{3, 2}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{1, 3}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{2, 3}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{3, 3}, pack)
+
+	pack = handler.CalcNextPack(arr, pack)
+	assert.Equal(t, []int{1, 1, 1}, pack)
+}
+
 func TestCalculate(t *testing.T) {
 	appCtx, appErr := local.NewAppContext()
 	if appErr != nil {
@@ -138,6 +179,17 @@ func TestCalculate(t *testing.T) {
 		assert.NotEqual(t, packs.Packs[5000], 3)
 	})
 
+	t.Run("default with 1200001", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 1200001,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 3)
+		assert.Equal(t, packs.Packs[5000], 102)
+		assert.Equal(t, packs.Packs[2000], 1)
+		assert.Equal(t, packs.Packs[250], 1)
+	})
+
 	t.Run("100,200,202,300", func(t *testing.T) {
 		_, errChange := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
 			PackValues: []int{100, 200, 202, 300},
@@ -153,12 +205,14 @@ func TestCalculate(t *testing.T) {
 			assert.Equal(t, packs.Packs[300], 1)
 			assert.Equal(t, packs.Packs[202], 1)
 		})
+
+		//This test caused me to completely rethink the CalculatePacks as loop backwards and % didn't work here.
 		t.Run("with 302", func(t *testing.T) {
 			packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
 				ItemsOrdered: 302,
 			})
 			assert.NoError(t, err)
-			assert.Len(t, packs.Packs, 1)
+			assert.Len(t, packs.Packs, 2)
 			assert.Equal(t, packs.Packs[202], 1)
 			assert.Equal(t, packs.Packs[100], 1)
 		})
