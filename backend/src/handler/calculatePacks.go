@@ -77,7 +77,10 @@ func calculatePacks(packValues []int, itemCount int) ([]int, error) {
 
 	packs := []int{minPack}
 
-	for i := 0; i < 1000000; i++ {
+	//find fitting packages
+	//then try to fit in last
+
+	for i := 0; i < 10000000; i++ {
 		sum := 0
 		for _, v := range packs {
 			sum += v
@@ -91,11 +94,8 @@ func calculatePacks(packValues []int, itemCount int) ([]int, error) {
 
 				bestSum = sum
 			}
-
-			packs = calcNextBatchSize(packs, minPack)
-		} else {
-			packs = CalcNextPack(packValuesAsc, packs)
 		}
+		packs = CalcNextPack(packValuesAsc, packs)
 
 		if itemCount/minPack < len(packs) {
 			return bestPacks, nil
