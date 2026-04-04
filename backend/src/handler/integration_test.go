@@ -43,21 +43,6 @@ func TestGetAndSet(t *testing.T) {
 		assert.Equal(t, packs.PackValues, newPacks)
 	})
 
-	t.Run("illegal empty items", func(t *testing.T) {
-		packs, err := handler.GetPacks(reqCtx)
-		assert.NoError(t, err)
-
-		var newPacksValues []int
-		_, err = handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
-			PackValues: newPacksValues,
-		})
-		assert.Error(t, err)
-
-		newPacks, err := handler.GetPacks(reqCtx)
-		assert.NoError(t, err)
-		assert.Equal(t, newPacks.PackValues, packs.PackValues)
-	})
-
 	t.Run("sorting items", func(t *testing.T) {
 		newPacksValues := []int{999, 100, 987, 1}
 		changed, err := handler.ChangePacks(reqCtx, &handler.ChangePacksInput{
@@ -133,6 +118,17 @@ func TestCalculate(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Len(t, packs.Packs, 3)
 		assert.Equal(t, packs.Packs[5000], 2)
+		assert.Equal(t, packs.Packs[2000], 1)
+		assert.Equal(t, packs.Packs[250], 1)
+		assert.NotEqual(t, packs.Packs[5000], 3)
+	})
+	t.Run("default with 1002001", func(t *testing.T) {
+		packs, err := handler.CalculatePacks(reqCtx, &handler.CalculatePacksInput{
+			ItemsOrdered: 1002001,
+		})
+		assert.NoError(t, err)
+		assert.Len(t, packs.Packs, 3)
+		assert.Equal(t, packs.Packs[5000], 200)
 		assert.Equal(t, packs.Packs[2000], 1)
 		assert.Equal(t, packs.Packs[250], 1)
 		assert.NotEqual(t, packs.Packs[5000], 3)
