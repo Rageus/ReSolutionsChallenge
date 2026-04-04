@@ -75,42 +75,57 @@ func TestGetAndSet(t *testing.T) {
 func TestCalculateNext(t *testing.T) {
 	arr := []int{1, 2, 3}
 	pack := []int{1}
+	minPack := arr[0]
+	maxPack := arr[len(arr)-1]
+	sum := minPack
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{2}, pack)
+	assert.Equal(t, 2, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{3}, pack)
+	assert.Equal(t, 3, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{1, 1}, pack)
+	assert.Equal(t, 2, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{2, 1}, pack)
+	assert.Equal(t, 3, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{3, 1}, pack)
+	assert.Equal(t, 4, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{1, 2}, pack)
+	assert.Equal(t, 3, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{2, 2}, pack)
+	assert.Equal(t, 4, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{3, 2}, pack)
+	assert.Equal(t, 5, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{1, 3}, pack)
+	assert.Equal(t, 4, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{2, 3}, pack)
+	assert.Equal(t, 5, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{3, 3}, pack)
+	assert.Equal(t, 6, sum)
 
-	pack = handler.CalcNextPack(arr, pack)
+	pack, sum = handler.CalcNextPack(arr, pack, minPack, maxPack, sum)
 	assert.Equal(t, []int{1, 1, 1}, pack)
+	assert.Equal(t, 3, sum)
 }
 
 func TestCalculate(t *testing.T) {
